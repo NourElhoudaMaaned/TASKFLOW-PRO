@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TASKFLOW PRO - SOAP Tester</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        header h1 {
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #bfdbfe;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+
+        h2 {
+            margin-bottom: 18px;
+            color: #1e3a8a;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 8px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 13px 22px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 8px;
+            background: #eff6ff;
+            border-left: 5px solid #2563eb;
+        }
+
+        .result strong {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 25px;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+
+        .error {
+            background: #fef2f2;
+            border-left-color: #dc2626;
+            color: #991b1b;
+        }
+
+        .status {
+            margin-top: 15px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>TASKFLOW PRO</h1>
+        <p>SOAP Web Service Testing Interface</p>
+        <p class="status">Service: TaskSoapService</p>
+    </header>
+
+    <div class="card">
+        <h2>1. Calculate Days Remaining</h2>
+
+        <label for="daysDate">Due Date</label>
+        <input type="date" id="daysDate" value="2026-12-10">
+
+        <button onclick="calculateDays()">
+            Test SOAP Operation
+        </button>
+
+        <div id="daysResult" class="result">
+            <strong>SOAP Response:</strong>
+            <div id="daysValue" class="result-value"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>2. Calculate Urgency</h2>
+
+        <label for="urgencyDate">Due Date</label>
+        <input type="date" id="urgencyDate" value="2026-12-02">
+
+        <label for="priority">Priority</label>
+        <select id="priority">
+            <option value="HIGH" selected>HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+        </select>
+
+        <button onclick="calculateUrgency()">
+            Test SOAP Operation
+        </button>
+
+        <div id="urgencyResult" class="result">
+            <strong>SOAP Response:</strong>
+            <div id="urgencyValue" class="result-value"></div>
+        </div>
+    </div>
+
+    <footer>
+        TASKFLOW PRO | SOAP Web Services | Java 8 - GlassFish 5
+    </footer>
+
+</div>
+
+<script>
+    const SOAP_URL =
+        "http://localhost:8081/taskflow-rest/TaskSoapService";
+    async function sendSoapRequest(operation, parameters) {
+    const body = `
+    <soapenv:Envelope
+        xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+        xmlns:tns="http://soap.taskflow.com/">
+
+        <soapenv:Header/>
+
+        <soapenv:Body>
+            <tns:${operation}>
+                ${parameters}
+            </tns:${operation}>
+        </soapenv:Body>
+
+    </soapenv:Envelope>`;
+
+    const response = await fetch(SOAP_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "text/xml; charset=utf-8",
+            "SOAPAction": ""
+        },
+        body: body
+    });
+
+    const xmlText = await response.text();
+
+    const xml = new DOMParser().parseFromString(
+        xmlText,
+        "text/xml"
+    );
+
+    const fault = xml.getElementsByTagNameNS(
+        "http://schemas.xmlsoap.org/soap/envelope/",
+        "Fault"
+    )[0];
+
+    if (fault) {
+        const message =
+            fault.getElementsByTagName("faultstring")[0];
+
+        throw new Error(
+            message ? message.textContent : "SOAP Fault"
+        );
+    }
+
+    if (!response.ok) {
+        throw new Error("HTTP Error: " + response.status);
+    }
+
+    const result = xml.getElementsByTagName("return")[0];
+
+    if (!result) {
+        throw new Error("SOAP response is invalid.");
+    }
+
+    return result.textContent;
+}
+
+
+    async function calculateDays() {
+
+        const date = document.getElementById("daysDate").value;
+        const box = document.getElementById("daysResult");
+        const output = document.getElementById("daysValue");
+
+        box.style.display = "block";
+        box.className = "result";
+        output.textContent = "Loading...";
+
+        if (!date) {
+            showError(box, output, "Please select a date.");
+            return;
+        }
+
+        try {
+            const result = await sendSoapRequest(
+                "calculateDaysRemaining",
+                `<dueDate>${date}</dueDate>`
+            );
+
+            output.textContent = result + " days";
+        } catch (error) {
+            showError(box, output, error.message);
+        }
+    }
+
+    async function calculateUrgency() {
+
+        const date = document.getElementById("urgencyDate").value;
+        const priority =
+            document.getElementById("priority").value;
+
+        const box = document.getElementById("urgencyResult");
+        const output = document.getElementById("urgencyValue");
+
+        box.style.display = "block";
+        box.className = "result";
+        output.textContent = "Loading...";
+
+        if (!date) {
+            showError(box, output, "Please select a date.");
+            return;
+        }
+
+        try {
+            const result = await sendSoapRequest(
+                "calculateUrgency",
+                `<dueDate>${date}</dueDate>
+                 <priority>${priority}</priority>`
+            );
+
+            output.textContent = result;
+        } catch (error) {
+            showError(box, output, error.message);
+        }
+    }
+
+    function showError(box, output, message) {
+        box.className = "result error";
+        output.textContent = message;
+    }
+</script>
+
+</body>
+</html>

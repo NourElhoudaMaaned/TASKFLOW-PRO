@@ -1,0 +1,33 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Java and Maven
+**/target/
+
+# Flutter and Dart
+**/.dart_tool/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+**/coverage/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Android local configuration and signing secrets
+**/local.properties
+**/*.jks
+**/*.keystore
+**/key.properties
